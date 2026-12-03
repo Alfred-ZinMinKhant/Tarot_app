@@ -247,3 +247,10 @@ Ambiguous choices made while building, with the simplest option chosen. Change a
     `user_id` in the Worker, replacing row-level security. Email one-time codes and Apple
     sign-in were dropped (email needed SMTP and was off in production; Apple is iOS only and iOS
     has no backup yet). Builds 22 to 25 still point at Supabase and simply stop syncing.
+71. **Daily streak and an in-app rating prompt.** The streak is computed from the stored Card of
+    the Day reveals (`src/utils/streak.ts`), so it needs no new data, survives restarts and follows
+    cloud backup. A run that ended yesterday still shows until today's reveal, so the streak doesn't
+    vanish each morning. Home shows it from two days. The rating prompt uses the store's own sheet
+    (`expo-store-review`) after a good moment only: a streak of three or more, or the third saved
+    reading. It waits 2.5 s, never within two minutes of an interstitial, and asks at most once per
+    app version (stored on the device only, not synced). The OS may still decide to show nothing.

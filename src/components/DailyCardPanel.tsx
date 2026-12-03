@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { getCard } from '@/data/cards';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDaily } from '@/store/daily';
 import { spacing } from '@/theme/spacing';
 
@@ -25,6 +26,8 @@ export function DailyCardPanel() {
   const haptics = useHaptics();
   const draw = useDaily((s) => s.draw);
   const reveal = useDaily((s) => s.reveal);
+  const streak = useDaily((s) => s.streak);
+  const fmt = useNumberFormat();
   const [flipped, setFlipped] = useState(!!draw);
   const card = draw ? getCard(draw.cardId) : undefined;
 
@@ -45,6 +48,11 @@ export function DailyCardPanel() {
       <AppText variant="heading" accessibilityRole="header">
         {t('home.dailyTitle')}
       </AppText>
+      {streak >= 2 ? (
+        <AppText variant="caption" tone="primary" bold testID="daily-streak">
+          {t('home.dailyStreak', { days: fmt(streak) })}
+        </AppText>
+      ) : null}
       <View style={styles.row}>
         {card && draw ? (
           <TarotCard

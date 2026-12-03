@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 
+import { track } from '@/analytics';
 import { type DailyDraw, getJournalRepo } from '@/db';
 import { type DrawnCard, dailyCard } from '@/engine';
+import { askForReviewSoon } from '@/services/review';
 import { localDateKey } from '@/utils/dates';
+import { STREAK_MILESTONES, dailyStreak } from '@/utils/streak';
 
 import { useJournal } from './journal';
 import { useSettings } from './settings';
@@ -12,6 +15,8 @@ type DailyState = {
   /** Today's draw once revealed (stored, so it stays the same all day). */
   draw: DailyDraw | null;
   loading: boolean;
+  /** Days in a row the card was revealed, ending today (or yesterday, before today's reveal). */
+  streak: number;
   /** Rewards for today (memory only, cleared on a new day): a second card and the deeper reading. */
   bonus: { dateKey: string; extra: DrawnCard | null; deeper: boolean } | null;
   load: (now?: Date) => Promise<void>;
@@ -29,13 +34,15 @@ export const useDaily = create<DailyState>()((set, get) => ({
   dateKey: null,
   draw: null,
   loading: false,
+  streak: 0,
   bonus: null,
   load: async (now = new Date()) => {
     const dateKey = localDateKey(now);
     set({ loading: true, dateKey });
     const repo = await getJournalRepo();
     const draw = await repo.getDailyDraw(dateKey);
-    set({ draw, loading: false });
+    const streak = dailyStreak((await repo.listDailyDraws()).map((d) => d.dateKey), dateKey);
+    set({ draw, streak, loading: false });
   },
   refreshIfNewDay: async (now = new Date()) => {
     const { dateKey, loading } = get();
@@ -52,7 +59,10 @@ export const useDaily = create<DailyState>()((set, get) => ({
     const repo = await getJournalRepo();
     await repo.saveDailyDraw({ dateKey, cardId: card.cardId, reversed: card.reversed, revealedAt: now.getTime() });
     const draw = (await repo.getDailyDraw(dateKey))!;
-    set({ dateKey, draw });
+    const streak = dailyStreak((await repo.listDailyDraws()).map((d) => d.dateKey), dateKey);
+    set({ dateKey, draw, streak });
+    if ((STREAK_MILESTONES as readonly number[]).includes(streak)) track('streak_milestone', { days: streak });
+    if (streak >= 3) askForReviewSoon('streak');
     return draw;
   },
   saveToJournal: async () => {

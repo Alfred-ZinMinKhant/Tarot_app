@@ -26,6 +26,8 @@ export type AnalyticsEvents = {
   reminder_toggled: { enabled: boolean };
   cloud_backup_signed_in: Record<string, never>;
   data_exported: Record<string, never>;
+  streak_milestone: { days: number };
+  review_prompted: { moment: 'streak' | 'readings' };
 };
 
 type Factory = () => AnalyticsService | null;
