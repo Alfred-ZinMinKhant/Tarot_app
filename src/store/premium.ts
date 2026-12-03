@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { track } from '@/analytics';
+import { isExpectedPurchaseError } from '@/premium/errors';
 import { FREE_SHARES_PER_MONTH, monthKey } from '@/premium/features';
 import { rewardedConfigured } from '@/store/ads';
 import type { PremiumPackage, PurchaseOutcome, PurchasesService } from '@/premium/service';
@@ -27,6 +28,11 @@ type PremiumState = {
   recordShare: (now?: Date) => void;
   grantShares: (n: number, now?: Date) => void;
 };
+
+/** Reports a store error, unless it is an expected one (no account, offline, cancelled, …). */
+function reportStoreError(scope: string, error: unknown): void {
+  if (!isExpectedPurchaseError(error)) logError(scope, error);
+}
 
 /** undefined = not wired yet; null = this build has no in-app purchases (everything unlocked). */
 let service: PurchasesService | null | undefined;
@@ -66,7 +72,7 @@ export const usePremium = create<PremiumState>()(
           set({ isPremium: await service.isPremium() });
         } catch (e) {
           // Offline and no store cache yet: keep the last known value.
-          logError('premium.init', e);
+          reportStoreError('premium.init', e);
         }
       },
       loadPackages: async () => {
@@ -75,7 +81,7 @@ export const usePremium = create<PremiumState>()(
         try {
           set({ packages: await service.packages(), loadingPackages: false });
         } catch (e) {
-          logError('premium.loadPackages', e);
+          reportStoreError('premium.loadPackages', e);
           set({ loadingPackages: false, packagesError: true });
         }
       },
@@ -89,7 +95,7 @@ export const usePremium = create<PremiumState>()(
           }
           return outcome;
         } catch (e) {
-          logError('premium.purchase', e);
+          reportStoreError('premium.purchase', e);
           return 'failed';
         }
       },
@@ -101,12 +107,12 @@ export const usePremium = create<PremiumState>()(
           track('purchase_restored', { premium: isPremium });
           return isPremium;
         } catch (e) {
-          logError('premium.restore', e);
+          reportStoreError('premium.restore', e);
           return null;
         }
       },
       redeemCode: async () => {
-        await service?.redeemCode().catch((e) => logError('premium.redeemCode', e));
+        await service?.redeemCode().catch((e) => reportStoreError('premium.redeemCode', e));
       },
       recordShare: (now = new Date()) => {
         const month = monthKey(now);

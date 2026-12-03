@@ -10,7 +10,7 @@ never created, so the app does not contact PostHog.
 | --- | --- |
 | `Application Installed` / `Updated` / `Opened` / `Became Active` / `Backgrounded` | SDK lifecycle events: installs, daily/weekly active users, retention |
 | `$screen` | Every screen, named by its route pattern (`home`, `daily`, `reading/[spreadId]`, `journal/[id]`, …) — never a concrete journal ID |
-| `$exception` | Uncaught JS errors and unhandled promise rejections, plus every error passed to `logError()` (property `scope`, `handled: true`) |
+| `$exception` | Uncaught JS errors and unhandled promise rejections, plus every error passed to `logError()` (property `scope`, `handled: true`). Expected store errors (no store account, offline, cancelled, payment pending; see `src/premium/errors.ts`) are not sent: Play's pre-launch test devices hit them on the paywall |
 | Feature events | Listed in `src/analytics/index.ts` (`AnalyticsEvents`) |
 
 Every event carries `language` (`en`/`my`) and `premium` (true/false), plus the SDK's app version,
