@@ -13,11 +13,15 @@ import {
 import { track } from '@/analytics';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { askForReviewSoon } from '@/services/review';
 import { useJournal } from '@/store/journal';
 import { useReadingDraft, usableDraft } from '@/store/readingDraft';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { logError } from '@/utils/log';
+
+/** Saved readings (all kinds) before the rating prompt may appear. */
+const READINGS_BEFORE_REVIEW = 3;
 
 export type ReadingPhase = 'setup' | 'crisis' | 'shuffling' | 'picking' | 'reveal';
 
@@ -110,6 +114,8 @@ export function useReadingFlow(spread: Spread | undefined, initialTopic: Topic) 
       .then((record) => {
         setSavedId(record.id);
         track('reading_completed', { spread: spread.id, topic, asked_question: question.trim() !== '' });
+        // A few finished readings in, the app has proved itself: a good moment to ask for a rating.
+        if (useJournal.getState().readings.length >= READINGS_BEFORE_REVIEW) askForReviewSoon('readings');
         toast(t('journal.saved'), {
           label: t('journal.open'),
           onPress: () => router.push({ pathname: '/journal/[id]', params: { id: record.id } }),

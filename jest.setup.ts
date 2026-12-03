@@ -40,6 +40,12 @@ jest.mock('react-native-google-mobile-ads', () => ({
 }));
 jest.mock('expo-tracking-transparency', () => ({ requestTrackingPermissionsAsync: jest.fn() }));
 
+// The store rating sheet is native; record requests instead.
+jest.mock('expo-store-review', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  requestReview: jest.fn(async () => undefined),
+}));
+
 // expo-media-library needs native code; saving to photos is faked.
 jest.mock('expo-media-library/legacy', () => ({
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
