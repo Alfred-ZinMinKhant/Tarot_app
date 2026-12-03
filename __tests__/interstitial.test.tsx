@@ -105,21 +105,21 @@ describe('post-reading interstitial', () => {
   });
 
   it('shows on the way out of a finished reading, then goes Home', async () => {
-    renderRouter('./app', { initialUrl: '/home' });
-    fireEvent.press(await screen.findByTestId('home-spread-one-card'));
-    fireEvent.press(await screen.findByTestId('reading-start'));
-    fireEvent.press(await screen.findByTestId('reading-shuffle'));
+    await renderRouter('./app', { initialUrl: '/home' });
+    await fireEvent.press(await screen.findByTestId('home-spread-one-card'));
+    await fireEvent.press(await screen.findByTestId('reading-start'));
+    await fireEvent.press(await screen.findByTestId('reading-shuffle'));
     await screen.findByTestId('fan-deck');
-    fireEvent.press(screen.getByTestId('reading-pick-for-me'));
+    await fireEvent.press(screen.getByTestId('reading-pick-for-me'));
     await screen.findByText(en.reading.revealTitle, { normalizer }, { timeout: 2000 });
-    fireEvent.press(screen.getByTestId('spread-card-0'));
+    await fireEvent.press(screen.getByTestId('spread-card-0'));
     await screen.findByTestId('reading-summary');
     await waitFor(() => expect(useAdPacing.getState().finished).toBe(3));
     expect(ads.prepared).toBe(1);
     expect(ads.interstitialsShown).toBe(0); // never during the reading
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('reading-home'));
+      await fireEvent.press(screen.getByTestId('reading-home'));
     });
     await waitFor(() => expect(ads.interstitialsShown).toBe(1));
     expect(await screen.findByTestId('screen-home')).toBeTruthy();

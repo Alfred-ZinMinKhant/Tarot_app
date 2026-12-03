@@ -56,16 +56,16 @@ beforeEach(() => {
 
 describe('onboarding', () => {
   it('walks through two steps and saves name and sign', async () => {
-    const r = renderRouter('./app', { initialUrl: '/' });
+    const r = await renderRouter('./app', { initialUrl: '/' });
     expect(await screen.findByTestId('onboarding-disclaimer')).toBeTruthy();
     expect(screen.getByLabelText('Step 1 of 3')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(await screen.findByTestId('onboarding-about-you')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByTestId('onboarding-name'), 'Su Su');
-    fireEvent.press(screen.getByTestId('onboarding-toggle-weekday'));
-    fireEvent.press(screen.getByTestId('onboarding-sign-rahu'));
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    await fireEvent.changeText(screen.getByTestId('onboarding-name'), 'Su Su');
+    await fireEvent.press(screen.getByTestId('onboarding-toggle-weekday'));
+    await fireEvent.press(screen.getByTestId('onboarding-sign-rahu'));
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
 
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     expect(r.getPathname()).toBe('/home');
@@ -75,12 +75,12 @@ describe('onboarding', () => {
   });
 
   it('a birth date gives the weekday sign, then step 3 collects time and place for the chart', async () => {
-    const r = renderRouter('./app', { initialUrl: '/about-you' });
-    fireEvent.changeText(await screen.findByTestId('onboarding-day'), '16');
-    fireEvent.changeText(screen.getByTestId('onboarding-month'), '5');
-    fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990'); // a Wednesday
-    fireEvent(await screen.findByTestId('onboarding-afternoon'), 'valueChange', true);
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    const r = await renderRouter('./app', { initialUrl: '/about-you' });
+    await fireEvent.changeText(await screen.findByTestId('onboarding-day'), '16');
+    await fireEvent.changeText(screen.getByTestId('onboarding-month'), '5');
+    await fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990'); // a Wednesday
+    await fireEvent(await screen.findByTestId('onboarding-afternoon'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
 
     expect(await screen.findByTestId('onboarding-your-chart')).toBeTruthy();
     expect(screen.getByLabelText('Step 3 of 3')).toBeTruthy();
@@ -88,10 +88,10 @@ describe('onboarding', () => {
     expect(screen.getByTestId('chart-day').props.value).toBe('16');
     expect(screen.getByTestId('chart-year').props.value).toBe('1990');
 
-    fireEvent.changeText(screen.getByTestId('chart-hour'), '14');
-    fireEvent.changeText(screen.getByTestId('chart-place'), 'Yangon');
-    fireEvent.press(await screen.findByTestId('chart-place-Yangon'));
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    await fireEvent.changeText(screen.getByTestId('chart-hour'), '14');
+    await fireEvent.changeText(screen.getByTestId('chart-place'), 'Yangon');
+    await fireEvent.press(await screen.findByTestId('chart-place-Yangon'));
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
 
     expect(await screen.findByTestId('chart-result')).toBeTruthy();
     expect(r.getPathname()).toBe('/birth-chart');
@@ -100,44 +100,44 @@ describe('onboarding', () => {
   });
 
   it('skipping the chart step still finishes onboarding and keeps the Home nudge', async () => {
-    renderRouter('./app', { initialUrl: '/your-chart?date=1990-05-16' });
-    fireEvent.press(await screen.findByTestId('onboarding-skip'));
+    await renderRouter('./app', { initialUrl: '/your-chart?date=1990-05-16' });
+    await fireEvent.press(await screen.findByTestId('onboarding-skip'));
     expect(await screen.findByTestId('home-chart-nudge')).toBeTruthy();
     expect(useSettings.getState()).toMatchObject({ hasOnboarded: true, birth: null });
   });
 
   it('asks for a place before saving the chart', async () => {
-    renderRouter('./app', { initialUrl: '/your-chart?date=1990-05-16' });
-    fireEvent.changeText(await screen.findByTestId('chart-hour'), '14');
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    await renderRouter('./app', { initialUrl: '/your-chart?date=1990-05-16' });
+    await fireEvent.changeText(await screen.findByTestId('chart-hour'), '14');
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(await screen.findByTestId('chart-error')).toBeTruthy();
     expect(useSettings.getState().hasOnboarded).toBe(false);
   });
 
   it('rejects an impossible date without leaving the step', async () => {
-    renderRouter('./app', { initialUrl: '/about-you' });
-    fireEvent.changeText(await screen.findByTestId('onboarding-day'), '31');
-    fireEvent.changeText(screen.getByTestId('onboarding-month'), '2');
-    fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990');
-    fireEvent.press(screen.getByTestId('onboarding-next'));
+    await renderRouter('./app', { initialUrl: '/about-you' });
+    await fireEvent.changeText(await screen.findByTestId('onboarding-day'), '31');
+    await fireEvent.changeText(screen.getByTestId('onboarding-month'), '2');
+    await fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990');
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(await screen.findByTestId('onboarding-date-error')).toBeTruthy();
     expect(useSettings.getState().hasOnboarded).toBe(false);
   });
 
   it('shows a dismissible chart card on Home until a chart exists', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     expect(await screen.findByTestId('home-chart-nudge')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('home-chart-nudge-dismiss'));
+    await fireEvent.press(screen.getByTestId('home-chart-nudge-dismiss'));
     await waitFor(() => expect(screen.queryByTestId('home-chart-nudge')).toBeNull());
     expect(useSettings.getState().chartNudgeDismissed).toBe(true);
   });
 
   it('skipping the last step keeps nothing', async () => {
-    renderRouter('./app', { initialUrl: '/about-you' });
-    fireEvent.changeText(await screen.findByTestId('onboarding-name'), 'Ko Ko');
-    fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990');
-    fireEvent.press(screen.getByTestId('onboarding-skip'));
+    await renderRouter('./app', { initialUrl: '/about-you' });
+    await fireEvent.changeText(await screen.findByTestId('onboarding-name'), 'Ko Ko');
+    await fireEvent.changeText(screen.getByTestId('onboarding-year'), '1990');
+    await fireEvent.press(screen.getByTestId('onboarding-skip'));
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     expect(useSettings.getState()).toMatchObject({ hasOnboarded: true, name: '', birthSign: null });
     expect(screen.getByTestId('home-sign-empty')).toBeTruthy();
@@ -147,37 +147,37 @@ describe('onboarding', () => {
 describe('weekday sign screen', () => {
   it('finds the sign from a birth date (Burmese digits accepted)', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/sign' });
-    fireEvent.press(await screen.findByTestId('sign-picker-open-finder'));
-    fireEvent.changeText(screen.getByTestId('sign-picker-day'), '၁၆');
-    fireEvent.changeText(screen.getByTestId('sign-picker-month'), '5');
-    fireEvent.changeText(screen.getByTestId('sign-picker-year'), '1990');
-    fireEvent(screen.getByTestId('sign-picker-afternoon'), 'valueChange', true);
-    fireEvent.press(screen.getByTestId('sign-picker-find'));
+    await renderRouter('./app', { initialUrl: '/sign' });
+    await fireEvent.press(await screen.findByTestId('sign-picker-open-finder'));
+    await fireEvent.changeText(screen.getByTestId('sign-picker-day'), '၁၆');
+    await fireEvent.changeText(screen.getByTestId('sign-picker-month'), '5');
+    await fireEvent.changeText(screen.getByTestId('sign-picker-year'), '1990');
+    await fireEvent(screen.getByTestId('sign-picker-afternoon'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('sign-picker-find'));
     await waitFor(() => expect(useSettings.getState().birthSign).toBe('rahu'));
     expect(await screen.findByTestId('sign-name')).toHaveTextContent(getSign('rahu')!.en.name);
   });
 
   it('rejects impossible dates', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/sign' });
-    fireEvent.press(await screen.findByTestId('sign-picker-open-finder'));
-    fireEvent.changeText(screen.getByTestId('sign-picker-day'), '31');
-    fireEvent.changeText(screen.getByTestId('sign-picker-month'), '2');
-    fireEvent.changeText(screen.getByTestId('sign-picker-year'), '2001');
-    fireEvent.press(screen.getByTestId('sign-picker-find'));
+    await renderRouter('./app', { initialUrl: '/sign' });
+    await fireEvent.press(await screen.findByTestId('sign-picker-open-finder'));
+    await fireEvent.changeText(screen.getByTestId('sign-picker-day'), '31');
+    await fireEvent.changeText(screen.getByTestId('sign-picker-month'), '2');
+    await fireEvent.changeText(screen.getByTestId('sign-picker-year'), '2001');
+    await fireEvent.press(screen.getByTestId('sign-picker-find'));
     expect(await screen.findByText(en.sign.dateInvalid)).toBeTruthy();
     expect(useSettings.getState().birthSign).toBeNull();
   });
 
   it('explores other signs without changing yours', async () => {
     useSettings.setState({ hasOnboarded: true, birthSign: 'friday' });
-    renderRouter('./app', { initialUrl: '/sign' });
+    await renderRouter('./app', { initialUrl: '/sign' });
     expect(await screen.findByTestId('sign-name')).toHaveTextContent(getSign('friday')!.en.name);
-    fireEvent.press(screen.getByTestId('sign-explore-saturday'));
+    await fireEvent.press(screen.getByTestId('sign-explore-saturday'));
     expect(screen.getByTestId('sign-name')).toHaveTextContent(getSign('saturday')!.en.name);
     expect(useSettings.getState().birthSign).toBe('friday');
-    fireEvent.press(screen.getByTestId('sign-set-mine'));
+    await fireEvent.press(screen.getByTestId('sign-set-mine'));
     expect(useSettings.getState().birthSign).toBe('saturday');
   });
 });
@@ -185,12 +185,12 @@ describe('weekday sign screen', () => {
 describe('learn', () => {
   it('lists lessons, tracks progress and moves to the next lesson', async () => {
     useSettings.setState({ hasOnboarded: true });
-    const r = renderRouter('./app', { initialUrl: '/learn' });
+    const r = await renderRouter('./app', { initialUrl: '/learn' });
     expect(await screen.findByTestId('learn-progress')).toHaveTextContent(`0 of ${LESSONS.length} lessons finished`);
-    fireEvent.press(screen.getByTestId(`learn-lesson-${LESSONS[0]!.id}`));
+    await fireEvent.press(screen.getByTestId(`learn-lesson-${LESSONS[0]!.id}`));
     expect(await screen.findByTestId(`screen-lesson-${LESSONS[0]!.id}`)).toBeTruthy();
     expect(screen.getByText(LESSONS[0]!.en.sections[0]!.heading, { normalizer })).toBeTruthy();
-    fireEvent.press(screen.getByTestId('lesson-finish'));
+    await fireEvent.press(screen.getByTestId('lesson-finish'));
     expect(await screen.findByTestId(`screen-lesson-${LESSONS[1]!.id}`)).toBeTruthy();
     expect(r.getPathname()).toBe(`/learn/${LESSONS[1]!.id}`);
     expect(useSettings.getState().lessonsRead).toEqual([LESSONS[0]!.id]);
@@ -198,7 +198,7 @@ describe('learn', () => {
 
   it('shows a friendly message for an unknown lesson', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/learn/nope' });
+    await renderRouter('./app', { initialUrl: '/learn/nope' });
     expect(await screen.findByText(en.learn.notFound)).toBeTruthy();
   });
 });
@@ -225,8 +225,8 @@ describe('settings: data, sound and legal', () => {
     expect(data.readings).toHaveLength(1);
     expect(JSON.stringify(data)).not.toContain('seed-x');
 
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('settings-export'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('settings-export'));
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
     const [uri, opts] = (Sharing.shareAsync as jest.Mock).mock.calls.at(-1)!;
     expect(uri).toMatch(/^file:\/\/\/cache\/nat-tarot-\d{4}-\d{2}-\d{2}\.json$/);
@@ -238,9 +238,9 @@ describe('settings: data, sound and legal', () => {
   it('deletes all data after confirmation and returns to onboarding', async () => {
     useSettings.setState({ hasOnboarded: true, name: 'Mya', birthSign: 'monday', lessonsRead: ['what-is-tarot'] });
     await seedReading();
-    const r = renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('settings-delete-data'));
-    fireEvent.press(await screen.findByTestId('delete-data-confirm'));
+    const r = await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('settings-delete-data'));
+    await fireEvent.press(await screen.findByTestId('delete-data-confirm'));
     expect(await screen.findByTestId('onboarding-welcome')).toBeTruthy();
     expect(r.getPathname()).toBe('/welcome');
     const s = useSettings.getState();
@@ -251,9 +251,9 @@ describe('settings: data, sound and legal', () => {
 
   it('the sound toggle is off by default and can be turned on', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
     expect(useSettings.getState().soundEnabled).toBe(false);
-    fireEvent(await screen.findByTestId('toggle-sound'), 'valueChange', true);
+    await fireEvent(await screen.findByTestId('toggle-sound'), 'valueChange', true);
     expect(useSettings.getState().soundEnabled).toBe(true);
   });
 
@@ -262,16 +262,16 @@ describe('settings: data, sound and legal', () => {
     [true, 1],
   ])('with sound %s, revealing the daily card plays %i sound(s)', async (soundEnabled, count) => {
     useSettings.setState({ hasOnboarded: true, soundEnabled });
-    renderRouter('./app', { initialUrl: '/daily' });
-    fireEvent.press(await screen.findByTestId('daily-reveal-button'));
+    await renderRouter('./app', { initialUrl: '/daily' });
+    await fireEvent.press(await screen.findByTestId('daily-reveal-button'));
     await screen.findByTestId('daily-title');
     expect(played).toHaveLength(count);
   });
 
   it('opens the privacy policy and terms', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('settings-privacy'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('settings-privacy'));
     expect(await screen.findByTestId('screen-legal-privacy')).toBeTruthy();
     expect(screen.getByText('Privacy Policy', { normalizer })).toBeTruthy();
     expect(screen.queryByText(/\{appName\}/)).toBeNull();
@@ -279,7 +279,7 @@ describe('settings: data, sound and legal', () => {
 
   it('About shows the disclaimer and art credit', async () => {
     useSettings.setState({ hasOnboarded: true });
-    renderRouter('./app', { initialUrl: '/about' });
+    await renderRouter('./app', { initialUrl: '/about' });
     expect(await screen.findByTestId('about-disclaimer')).toBeTruthy();
     expect(screen.getByText(/Pamela Colman Smith and published in 1909/, { normalizer })).toBeTruthy();
   });

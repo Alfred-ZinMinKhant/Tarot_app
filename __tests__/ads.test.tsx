@@ -45,24 +45,24 @@ afterEach(() => {
 describe('ads', () => {
   it('shows no banner in a build without ads', async () => {
     setAdsService(null);
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     expect(screen.queryByTestId('ad-banner')).toBeNull();
   });
 
   it('shows no banner until consent allows ads', async () => {
     ads.canRequest = false;
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     await startAds();
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     expect(screen.queryByTestId('ad-banner')).toBeNull();
   });
 
   it('shows a banner on the home screen once ads are ready, and never on a reading', async () => {
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     await startAds();
     expect(await screen.findByTestId('ad-banner')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('home-spread-one-card'));
+    await fireEvent.press(screen.getByTestId('home-spread-one-card'));
     expect(await screen.findByTestId('reading-start')).toBeTruthy();
     expect(screen.queryByTestId('ad-banner')).toBeNull();
   });
@@ -72,7 +72,7 @@ describe('ads', () => {
     store.premium = true;
     setPurchasesService(store);
     usePremium.setState({ isPremium: true });
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     await startAds();
     expect(await screen.findByTestId('screen-home')).toBeTruthy();
     expect(screen.queryByTestId('ad-banner')).toBeNull();
@@ -80,14 +80,14 @@ describe('ads', () => {
 
   it('offers the privacy options only where required', async () => {
     ads.privacyRequired = true;
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
     await startAds();
-    fireEvent.press(await screen.findByTestId('ad-privacy-open'));
+    await fireEvent.press(await screen.findByTestId('ad-privacy-open'));
     expect(ads.privacyOpened).toBe(1);
   });
 
   it('hides the privacy options elsewhere', async () => {
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
     await startAds();
     expect(await screen.findByTestId('premium-card')).toBeTruthy();
     expect(screen.queryByTestId('ad-privacy-open')).toBeNull();
@@ -97,16 +97,16 @@ describe('ads', () => {
 describe('a build with rewarded ads but no Premium for sale', () => {
   const open = async (spreadId: string) => {
     setPurchasesService(null);
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     await startAds();
-    fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
+    await fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
   };
 
   it('locks the Premium spreads behind the rewarded ad', async () => {
     await open('celtic-cross');
     expect(await screen.findByTestId('screen-paywall-ad')).toBeTruthy();
     expect(screen.queryByTestId('paywall-buy')).toBeNull();
-    fireEvent.press(screen.getByTestId('paywall-watch-ad'));
+    await fireEvent.press(screen.getByTestId('paywall-watch-ad'));
     expect(await screen.findByTestId('reading-start')).toBeTruthy();
     expect(ads.shown).toBe(1);
   });
@@ -114,14 +114,14 @@ describe('a build with rewarded ads but no Premium for sale', () => {
   it('puts the Week and Month Ahead spreads behind the same ad', async () => {
     await open('week-ahead');
     expect(await screen.findByTestId('screen-paywall-ad')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('paywall-watch-ad'));
+    await fireEvent.press(screen.getByTestId('paywall-watch-ad'));
     expect(await screen.findByTestId('reading-start')).toBeTruthy();
   });
 
   it('keeps the spread closed when the ad is dismissed early', async () => {
     ads.nextReward = 'closed';
     await open('love');
-    fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
+    await fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
     expect(await screen.findByText(en.ads.notFinished)).toBeTruthy();
     expect(screen.getByTestId('screen-paywall-ad')).toBeTruthy();
   });
@@ -140,14 +140,14 @@ describe('a build with rewarded ads but no Premium for sale', () => {
 
 describe('rewarded ad unlock', () => {
   const openPaywall = async () => {
-    renderRouter('./app', { initialUrl: '/home' });
+    await renderRouter('./app', { initialUrl: '/home' });
     await startAds();
-    fireEvent.press(await screen.findByTestId('home-spread-celtic-cross'));
+    await fireEvent.press(await screen.findByTestId('home-spread-celtic-cross'));
   };
 
   it('opens one locked reading after the ad is watched', async () => {
     await openPaywall();
-    fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
+    await fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
     expect(await screen.findByTestId('reading-start')).toBeTruthy();
     expect(ads.shown).toBe(1);
     expect(screen.queryByTestId('screen-reading-locked')).toBeNull();
@@ -156,7 +156,7 @@ describe('rewarded ad unlock', () => {
   it('keeps the spread locked when the ad is dismissed early', async () => {
     ads.nextReward = 'closed';
     await openPaywall();
-    fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
+    await fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
     expect(await screen.findByText(en.ads.notFinished)).toBeTruthy();
     expect(screen.getByTestId('screen-paywall')).toBeTruthy();
   });
@@ -164,7 +164,7 @@ describe('rewarded ad unlock', () => {
   it('says so when no ad can be shown', async () => {
     ads.nextReward = 'unavailable';
     await openPaywall();
-    fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
+    await fireEvent.press(await screen.findByTestId('paywall-watch-ad'));
     expect(await screen.findByText(en.ads.unavailable)).toBeTruthy();
   });
 
@@ -176,9 +176,9 @@ describe('rewarded ad unlock', () => {
   });
   describe('Card of the Day rewards', () => {
     async function openDaily() {
-      renderRouter('./app', { initialUrl: '/daily' });
+      await renderRouter('./app', { initialUrl: '/daily' });
       await startAds();
-      fireEvent.press(await screen.findByTestId('daily-reveal-button'));
+      await fireEvent.press(await screen.findByTestId('daily-reveal-button'));
       await screen.findByTestId('daily-title');
     }
 
@@ -186,9 +186,9 @@ describe('rewarded ad unlock', () => {
       await openDaily();
       expect(screen.queryByTestId('daily-deeper')).toBeNull();
       expect(screen.queryByTestId('daily-extra')).toBeNull();
-      fireEvent.press(await screen.findByTestId('daily-deeper-watch'));
+      await fireEvent.press(await screen.findByTestId('daily-deeper-watch'));
       expect(await screen.findByTestId('daily-deeper')).toBeTruthy();
-      fireEvent.press(await screen.findByTestId('daily-extra-watch'));
+      await fireEvent.press(await screen.findByTestId('daily-extra-watch'));
       expect(await screen.findByTestId('daily-extra')).toBeTruthy();
       expect(ads.shown).toBe(2);
     });
@@ -196,7 +196,7 @@ describe('rewarded ad unlock', () => {
     it('keeps them locked when the ad is not finished', async () => {
       ads.nextReward = 'closed';
       await openDaily();
-      fireEvent.press(await screen.findByTestId('daily-extra-watch'));
+      await fireEvent.press(await screen.findByTestId('daily-extra-watch'));
       expect(await screen.findByText(en.ads.notFinished)).toBeTruthy();
       expect(screen.queryByTestId('daily-extra')).toBeNull();
     });

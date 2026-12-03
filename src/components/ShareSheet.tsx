@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { type HostInstance, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { router } from 'expo-router';
 
@@ -37,7 +37,7 @@ export function ShareSheet({ visible, onClose, title, subtitle, question, entrie
   const sharesLeft = useSharesLeft();
   const rewardedAvailable = useRewardedAvailable();
   const recordShare = usePremium((s) => s.recordShare);
-  const ref = useRef<View>(null);
+  const ref = useRef<HostInstance>(null);
   const [busy, setBusy] = useState(false);
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(SHARE_WIDTH, width - spacing.lg * 2);

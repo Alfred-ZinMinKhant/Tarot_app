@@ -247,3 +247,14 @@ Ambiguous choices made while building, with the simplest option chosen. Change a
     `user_id` in the Worker, replacing row-level security. Email one-time codes and Apple
     sign-in were dropped (email needed SMTP and was off in production; Apple is iOS only and iOS
     has no backup yet). Builds 22 to 25 still point at Supabase and simply stop syncing.
+70. **Expo SDK 58 (expo 58.0.26), resolved with `npm install --before=<date>`.** Brings React
+    Native 0.88, React 19.3, Reanimated 4.7 / Worklets 0.13, Gesture Handler 3 and View Shot 6.
+    To keep item 56's two-week rule, the lockfile was generated with `--before=2026-11-19`, and the
+    versions come from expo 58.0.26's own `bundledNativeModules.json`, not `expo install --fix`
+    (which picks the newest patches). `expo-doctor` therefore lists a few newer patch releases;
+    that is expected. Code changes: refs use RN 0.88's `ScrollViewInstance` / `HostInstance`
+    types, and the card image maps are typed as asset numbers. Tests moved to Testing Library 14
+    (`render`, `fireEvent` and `act` are async; `test-renderer` replaces `react-test-renderer`).
+    Jest uses Reanimated's resolver and transforms `@shopify/flash-list` (now ESM). Keep `waitFor`
+    callbacks synchronous: expo-router's `renderRouter` turns on fake timers, and an async
+    callback there left the tree mounted into the next test.
