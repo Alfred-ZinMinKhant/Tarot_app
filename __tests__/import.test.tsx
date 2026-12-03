@@ -122,8 +122,8 @@ describe('importBackup', () => {
 
 describe('Settings → Restore from a backup file', () => {
   const open = async () => {
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('settings-import'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('settings-import'));
   };
   const toastText = () => useToast.getState().current?.text;
 

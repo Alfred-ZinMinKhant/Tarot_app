@@ -27,16 +27,16 @@ function cardsIn(testID: string) {
 const getSpreadPosition = (i: number) => getSpread('three-past-present-future')!.positions[i]!.en.name;
 
 async function startAndPick(spreadId: string, pickIndices: number[] | 'auto') {
-  renderRouter('./app', { initialUrl: '/home' });
-  fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
-  fireEvent.press(await screen.findByTestId('reading-start'));
-  fireEvent.press(await screen.findByTestId('reading-shuffle'));
+  await renderRouter('./app', { initialUrl: '/home' });
+  await fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
+  await fireEvent.press(await screen.findByTestId('reading-start'));
+  await fireEvent.press(await screen.findByTestId('reading-shuffle'));
   await screen.findByTestId('fan-deck');
-  if (pickIndices === 'auto') fireEvent.press(screen.getByTestId('reading-pick-for-me'));
+  if (pickIndices === 'auto') await fireEvent.press(screen.getByTestId('reading-pick-for-me'));
   else {
     // Picked cards are hidden from screen readers, so include hidden elements when re-tapping.
     for (const i of pickIndices)
-      fireEvent.press(screen.getByTestId(`fan-card-${i}`, { includeHiddenElements: true }));
+      await fireEvent.press(screen.getByTestId(`fan-card-${i}`, { includeHiddenElements: true }));
   }
 }
 
@@ -48,7 +48,7 @@ describe('reading flow', () => {
   it('runs a one-card reading from Home to summary', async () => {
     await startAndPick('one-card', [3]);
     await revealStep();
-    fireEvent.press(screen.getByTestId('spread-card-0'));
+    await fireEvent.press(screen.getByTestId('spread-card-0'));
     expect(await screen.findByTestId('reading-position-0')).toBeTruthy();
     const [card] = cardsIn('reading-position-0');
     expect(card).toBeDefined();
@@ -67,7 +67,7 @@ describe('reading flow', () => {
     const turnOver = en.reading.turnOverA11y.replace('{{position}}', first);
     const faceDown = screen.getByLabelText(turnOver);
     expect(faceDown.props.accessibilityRole).toBe('button');
-    fireEvent.press(faceDown);
+    await fireEvent.press(faceDown);
     await screen.findByTestId('reading-position-0');
     const [card] = cardsIn('reading-position-0');
     const upright = en.reading.faceA11y.replace('{{position}}', first).replace('{{card}}', card!.en.name);
@@ -83,7 +83,7 @@ describe('reading flow', () => {
     await startAndPick('one-card', []);
     const open = screen.getByLabelText(en.reading.pickA11y.replace('{{number}}', '4'));
     expect(open.props.accessibilityState).toMatchObject({ disabled: false });
-    fireEvent.press(open);
+    await fireEvent.press(open);
     const taken = screen.getByTestId('fan-card-3', { includeHiddenElements: true });
     expect(taken.props.accessibilityState).toMatchObject({ disabled: true });
   });
@@ -95,7 +95,7 @@ describe('reading flow', () => {
 
   it('draws ten different cards for the Celtic Cross and summarises them', async () => {
     await startAndPick('celtic-cross', 'auto');
-    fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
+    await fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
     for (let i = 0; i < 10; i++)
       expect(await screen.findByTestId(`reading-position-${i}`)).toBeTruthy();
     const names = Array.from({ length: 10 }, (_, i) => cardsIn(`reading-position-${i}`)[0]!.id);
@@ -112,13 +112,13 @@ describe('reading flow', () => {
   });
 
   it('uses the topic reading for the chosen topic', async () => {
-    renderRouter('./app', { initialUrl: '/reading/one-card' });
-    fireEvent.press(await screen.findByTestId('topic-love'));
-    fireEvent.press(screen.getByTestId('reading-start'));
-    fireEvent.press(await screen.findByTestId('reading-shuffle'));
-    fireEvent.press(await screen.findByTestId('fan-card-10'));
+    await renderRouter('./app', { initialUrl: '/reading/one-card' });
+    await fireEvent.press(await screen.findByTestId('topic-love'));
+    await fireEvent.press(screen.getByTestId('reading-start'));
+    await fireEvent.press(await screen.findByTestId('reading-shuffle'));
+    await fireEvent.press(await screen.findByTestId('fan-card-10'));
     await revealStep();
-    fireEvent.press(screen.getByTestId('spread-card-0'));
+    await fireEvent.press(screen.getByTestId('spread-card-0'));
     await screen.findByTestId('reading-position-0');
     const [card] = cardsIn('reading-position-0');
     const reversed =
@@ -132,32 +132,32 @@ describe('reading flow', () => {
   it('never shows reversed cards when reversals are off', async () => {
     useSettings.setState({ reversedCards: false });
     await startAndPick('celtic-cross', 'auto');
-    fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
+    await fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
     await screen.findByTestId('reading-summary');
     expect(screen.queryAllByText(en.card.reversed)).toHaveLength(0);
   });
 
   it('shows a caring message instead of a reading for crisis questions', async () => {
-    renderRouter('./app', { initialUrl: '/reading/three-situation-challenge-advice' });
-    fireEvent.press(await screen.findByTestId('topic-question'));
-    fireEvent.changeText(screen.getByTestId('reading-question-input'), 'I want to die');
-    fireEvent.press(screen.getByTestId('reading-start'));
+    await renderRouter('./app', { initialUrl: '/reading/three-situation-challenge-advice' });
+    await fireEvent.press(await screen.findByTestId('topic-question'));
+    await fireEvent.changeText(screen.getByTestId('reading-question-input'), 'I want to die');
+    await fireEvent.press(screen.getByTestId('reading-start'));
     expect(await screen.findByTestId('reading-crisis')).toBeTruthy();
     expect(screen.getByText(en.reading.crisisBody, { normalizer })).toBeTruthy();
     expect(screen.queryByTestId('reading-shuffle')).toBeNull();
     expect(screen.queryByTestId('reading-crisis-call')).toBeNull(); // no helpline configured
 
-    fireEvent.press(screen.getByTestId('reading-crisis-edit'));
+    await fireEvent.press(screen.getByTestId('reading-crisis-edit'));
     expect(await screen.findByTestId('reading-question-input')).toBeTruthy();
   });
 
   it('shows the question with the reading', async () => {
-    renderRouter('./app', { initialUrl: '/reading/one-card' });
-    fireEvent.changeText(
+    await renderRouter('./app', { initialUrl: '/reading/one-card' });
+    await fireEvent.changeText(
       await screen.findByTestId('reading-question-input'),
       'What should I focus on?',
     );
-    fireEvent.press(screen.getByTestId('reading-start'));
+    await fireEvent.press(screen.getByTestId('reading-start'));
     expect(await screen.findByTestId('reading-question')).toHaveTextContent(
       'Your question: What should I focus on?',
     );
@@ -165,14 +165,14 @@ describe('reading flow', () => {
 
   describe('answering the question', () => {
     async function readWithQuestion(question: string, topic?: string) {
-      renderRouter('./app', { initialUrl: '/reading/one-card' });
-      if (topic) fireEvent.press(await screen.findByTestId(topic));
-      fireEvent.changeText(await screen.findByTestId('reading-question-input'), question);
-      fireEvent.press(screen.getByTestId('reading-start'));
-      fireEvent.press(await screen.findByTestId('reading-shuffle'));
-      fireEvent.press(await screen.findByTestId('fan-card-10'));
+      await renderRouter('./app', { initialUrl: '/reading/one-card' });
+      if (topic) await fireEvent.press(await screen.findByTestId(topic));
+      await fireEvent.changeText(await screen.findByTestId('reading-question-input'), question);
+      await fireEvent.press(screen.getByTestId('reading-start'));
+      await fireEvent.press(await screen.findByTestId('reading-shuffle'));
+      await fireEvent.press(await screen.findByTestId('fan-card-10'));
       await revealStep();
-      fireEvent.press(screen.getByTestId('spread-card-0'));
+      await fireEvent.press(screen.getByTestId('spread-card-0'));
       await screen.findByTestId('reading-summary');
     }
 
@@ -201,14 +201,14 @@ describe('reading flow', () => {
     it('shows no answer card without a question', async () => {
       await startAndPick('one-card', [3]);
       await revealStep();
-      fireEvent.press(screen.getByTestId('spread-card-0'));
+      await fireEvent.press(screen.getByTestId('spread-card-0'));
       await screen.findByTestId('reading-summary');
       expect(screen.queryByTestId('reading-answer')).toBeNull();
     });
   });
 
   it('handles an unknown spread', async () => {
-    renderRouter('./app', { initialUrl: '/reading/nope' });
+    await renderRouter('./app', { initialUrl: '/reading/nope' });
     expect(await screen.findByText(en.reading.notFound)).toBeTruthy();
   });
 
@@ -221,17 +221,17 @@ describe('reading flow', () => {
     try {
       await startAndPick('one-card', [3]);
       await revealStep();
-      fireEvent.press(screen.getByTestId('spread-card-0'));
+      await fireEvent.press(screen.getByTestId('spread-card-0'));
       await screen.findByTestId('reading-summary');
 
       await waitFor(() => expect(useToast.getState().current?.text).toBe(en.journal.saveFailed));
       expect(useToast.getState().current?.actionLabel).toBe(en.common.errorRetry);
 
-      act(() => useToast.getState().current?.onAction?.());
+      await act(() => useToast.getState().current?.onAction?.());
       await waitFor(() => expect(useToast.getState().current?.text).toBe(en.journal.saved));
       expect(failingSave).toHaveBeenCalledTimes(2);
     } finally {
-      act(() => useJournal.setState({ save: realSave }));
+      await act(() => useJournal.setState({ save: realSave }));
       jest.restoreAllMocks();
     }
   });
@@ -239,8 +239,8 @@ describe('reading flow', () => {
   describe('resuming an unfinished reading', () => {
     /** Leaves the reading half-done (back to Home) and opens the spread again. */
     const leaveAndReopen = async (spreadId: string) => {
-      act(() => router.replace('/home'));
-      fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
+      await act(() => router.replace('/home'));
+      await fireEvent.press(await screen.findByTestId(`home-spread-${spreadId}`));
     };
 
     it('offers to continue where you left off, with the same cards', async () => {
@@ -250,7 +250,7 @@ describe('reading flow', () => {
 
       await leaveAndReopen('three-past-present-future');
       expect(await screen.findByTestId('reading-resume')).toBeTruthy();
-      fireEvent.press(screen.getByTestId('reading-resume-continue'));
+      await fireEvent.press(screen.getByTestId('reading-resume-continue'));
       expect(await screen.findByTestId('reading-pick-title')).toHaveTextContent(/1 to go/);
       expect(screen.queryByTestId('reading-resume')).toBeNull();
     });
@@ -258,7 +258,7 @@ describe('reading flow', () => {
     it('lets you start fresh', async () => {
       await startAndPick('three-past-present-future', [2]);
       await leaveAndReopen('three-past-present-future');
-      fireEvent.press(await screen.findByTestId('reading-resume-discard'));
+      await fireEvent.press(await screen.findByTestId('reading-resume-discard'));
       expect(useReadingDraft.getState().draft).toBeNull();
       expect(screen.queryByTestId('reading-resume')).toBeNull();
       expect(screen.getByTestId('reading-start')).toBeTruthy();
@@ -267,7 +267,7 @@ describe('reading flow', () => {
     it('clears the draft once the reading is finished', async () => {
       await startAndPick('one-card', [3]);
       await revealStep();
-      fireEvent.press(screen.getByTestId('spread-card-0'));
+      await fireEvent.press(screen.getByTestId('spread-card-0'));
       await screen.findByTestId('reading-summary');
       expect(useReadingDraft.getState().draft).toBeNull();
     });

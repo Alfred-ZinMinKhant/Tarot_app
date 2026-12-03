@@ -54,31 +54,31 @@ const save = (question: string) =>
 describe('cloud backup', () => {
   it('is hidden when the build has no cloud backup', async () => {
     setSyncServices(null);
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
     await screen.findByTestId('screen-settings');
     expect(screen.queryByTestId('sync-card')).toBeNull();
   });
 
   it('signs in with an email code and uploads the existing journal', async () => {
     await save('Before signing in');
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
 
-    fireEvent.changeText(await screen.findByTestId('sync-email'), 'not-an-email');
-    fireEvent.press(screen.getByTestId('sync-send-code'));
+    await fireEvent.changeText(await screen.findByTestId('sync-email'), 'not-an-email');
+    await fireEvent.press(screen.getByTestId('sync-send-code'));
     expect(await screen.findByText(en.sync.errors.badEmail)).toBeTruthy();
 
-    fireEvent.changeText(screen.getByTestId('sync-email'), ' Mya@Example.com ');
-    fireEvent.press(screen.getByTestId('sync-send-code'));
+    await fireEvent.changeText(screen.getByTestId('sync-email'), ' Mya@Example.com ');
+    await fireEvent.press(screen.getByTestId('sync-send-code'));
     expect(await screen.findByTestId('sync-code')).toBeTruthy();
     expect(svc.auth.sentTo).toEqual(['mya@example.com']);
 
-    fireEvent.changeText(screen.getByTestId('sync-code'), '000000');
-    fireEvent.press(screen.getByTestId('sync-verify'));
+    await fireEvent.changeText(screen.getByTestId('sync-code'), '000000');
+    await fireEvent.press(screen.getByTestId('sync-verify'));
     expect(await screen.findByText(en.sync.errors.badCode)).toBeTruthy();
 
     // Burmese digits typed on a Myanmar keyboard are accepted.
-    fireEvent.changeText(screen.getByTestId('sync-code'), '၁၂၃၄၅၆');
-    fireEvent.press(screen.getByTestId('sync-verify'));
+    await fireEvent.changeText(screen.getByTestId('sync-code'), '၁၂၃၄၅၆');
+    await fireEvent.press(screen.getByTestId('sync-verify'));
     expect(await screen.findByTestId('sync-account')).toHaveTextContent(
       'Backing up as mya@example.com',
     );
@@ -91,7 +91,7 @@ describe('cloud backup', () => {
     syncTiming.debounceMs = 50;
     useSync.setState({ status: 'idle', email: 'a@b.co' });
     svc.auth.email = 'a@b.co';
-    renderRouter('./app', { initialUrl: '/journal' });
+    await renderRouter('./app', { initialUrl: '/journal' });
     await screen.findByTestId('screen-journal');
     await waitFor(() => expect(useSync.getState().lastSyncedAt).not.toBeNull()); // launch sync
     await act(async () => {
@@ -128,11 +128,11 @@ describe('cloud backup', () => {
     svc.auth.email = 'a@b.co';
     await save('Q');
     svc.cloud.offline = true;
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('sync-now'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('sync-now'));
     expect(await screen.findByText(en.sync.errors.syncFailed)).toBeTruthy();
     svc.cloud.offline = false;
-    fireEvent.press(screen.getByTestId('sync-now'));
+    await fireEvent.press(screen.getByTestId('sync-now'));
     await waitFor(() => expect(screen.queryByTestId('sync-error')).toBeNull());
     expect(svc.cloud.rows.size).toBe(1);
   });
@@ -147,9 +147,9 @@ describe('cloud backup', () => {
         .syncNow()
         .then(() => undefined),
     );
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('sync-delete-account'));
-    fireEvent.press(await screen.findByTestId('sync-delete-confirm'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('sync-delete-account'));
+    await fireEvent.press(await screen.findByTestId('sync-delete-confirm'));
     expect(await screen.findByText(en.sync.deleted)).toBeTruthy();
     expect(svc.auth.deleted).toBe(true);
     expect(svc.cloud.rows.size).toBe(0);
@@ -185,8 +185,8 @@ describe('cloud backup', () => {
 
   it('signs in with Google, uploads the journal, and shows the account', async () => {
     await save('Before signing in');
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('sync-google'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('sync-google'));
     expect(await screen.findByTestId('sync-account')).toBeTruthy();
     expect(screen.getByText(en.sync.signedInAs.replace('{{email}}', 'mya@gmail.com'))).toBeTruthy();
     expect(svc.auth.providerCalls).toEqual(['google']);
@@ -195,8 +195,8 @@ describe('cloud backup', () => {
 
   it('stays signed out, without an error, when the person closes the Google page', async () => {
     svc.auth.providerResult = null;
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('sync-google'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('sync-google'));
     await waitFor(() => expect(svc.auth.providerCalls).toEqual(['google']));
     expect(await screen.findByTestId('sync-google')).toBeTruthy();
     expect(screen.queryByTestId('sync-error')).toBeNull();
@@ -204,14 +204,14 @@ describe('cloud backup', () => {
 
   it('shows a gentle error when provider sign-in fails', async () => {
     svc.auth.providerResult = new Error('boom');
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent.press(await screen.findByTestId('sync-google'));
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('sync-google'));
     expect(await screen.findByText(en.sync.errors.oauthFailed)).toBeTruthy();
   });
 
   it('shows only the sign-in methods this build offers', async () => {
     setSyncServices(fakeServices(new FakeCloud(), { providers: ['google'], email: false }));
-    renderRouter('./app', { initialUrl: '/settings' });
+    await renderRouter('./app', { initialUrl: '/settings' });
     await screen.findByTestId('sync-google');
     expect(screen.queryByTestId('sync-email')).toBeNull();
     expect(screen.queryByTestId('sync-or')).toBeNull();

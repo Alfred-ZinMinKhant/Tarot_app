@@ -1,5 +1,13 @@
 import { type ReactNode, useRef, useState } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { spacing } from '@/theme/spacing';
@@ -25,7 +33,7 @@ const BACK_TO_TOP_AFTER = 600;
 
 export function Screen({ children, scroll = true, edges = ['top', 'left', 'right'], contentStyle, ad, lockTouch, testID }: Props) {
   const { colors } = useAppTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [showTop, setShowTop] = useState(false);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const far = e.nativeEvent.contentOffset.y > BACK_TO_TOP_AFTER;
@@ -36,6 +44,7 @@ export function Screen({ children, scroll = true, edges = ['top', 'left', 'right
       {scroll ? (
         <ScrollView
           ref={scrollRef}
+          testID="screen-scroll"
           onScroll={onScroll}
           scrollEventThrottle={64}
           contentContainerStyle={[styles.content, contentStyle]}

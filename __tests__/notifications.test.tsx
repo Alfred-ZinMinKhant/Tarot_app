@@ -67,22 +67,22 @@ describe('reminder setting', () => {
   const normalizer = (s: string) => stripZwsp(s).trim();
 
   it('schedules reminders in the active language and reschedules when the language changes', async () => {
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent(await screen.findByTestId('toggle-reminder'), 'valueChange', true);
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent(await screen.findByTestId('toggle-reminder'), 'valueChange', true);
     await waitFor(() => expect(fake.__scheduled).toHaveLength(REMINDER_DAYS));
     expect(fake.__scheduled[0]!.content.title).toBe(en.notifications.title);
     expect(screen.getByTestId('reminder-time')).toHaveTextContent(/8:00/);
 
-    fireEvent.press(screen.getByTestId('reminder-later'));
+    await fireEvent.press(screen.getByTestId('reminder-later'));
     await waitFor(() =>
       expect((fake.__scheduled.at(-1)!.trigger.date as Date).getMinutes()).toBe(15),
     );
 
-    fireEvent.press(screen.getByTestId('settings-language-my'));
+    await fireEvent.press(screen.getByTestId('settings-language-my'));
     await waitFor(() => expect(fake.__scheduled[0]!.content.title).toBe(my.notifications.title));
     expect(fake.__scheduled).toHaveLength(REMINDER_DAYS);
 
-    fireEvent(screen.getByTestId('toggle-reminder'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('toggle-reminder'), 'valueChange', false);
     await waitFor(() => expect(fake.__scheduled).toHaveLength(0));
     expect(await screen.findByText(my.settings.reminder, { normalizer })).toBeTruthy();
   });
@@ -90,8 +90,8 @@ describe('reminder setting', () => {
   it('stays off and explains when notifications are not allowed', async () => {
     fake.__permission.granted = false;
     fake.__permission.canAskAgain = false;
-    renderRouter('./app', { initialUrl: '/settings' });
-    fireEvent(await screen.findByTestId('toggle-reminder'), 'valueChange', true);
+    await renderRouter('./app', { initialUrl: '/settings' });
+    await fireEvent(await screen.findByTestId('toggle-reminder'), 'valueChange', true);
     expect(await screen.findByText(en.settings.permissionDenied, { normalizer })).toBeTruthy();
     expect(useSettings.getState().reminderEnabled).toBe(false);
     expect(fake.__scheduled).toHaveLength(0);

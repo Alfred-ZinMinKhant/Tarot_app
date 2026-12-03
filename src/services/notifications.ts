@@ -5,6 +5,7 @@
  * or toggle changes, so the queue is always a week ahead.
  */
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { getCard } from '@/data/cards';
@@ -66,7 +67,7 @@ export async function configureNotifications(channelName: string): Promise<void>
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: channelName,
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: AndroidImportance.DEFAULT,
     });
   }
 }

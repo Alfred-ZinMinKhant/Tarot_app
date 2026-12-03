@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type HostInstance, StyleSheet, View } from 'react-native';
 
 import type { TarotCard } from '@/data/types';
 import { palette } from '@/theme/colors';
@@ -26,7 +26,7 @@ type Props = {
 export const SHARE_WIDTH = 360;
 
 /** The image people share: a branded summary of a reading (rendered to PNG by view-shot). */
-export const ShareCard = forwardRef<View, Props>(function ShareCard(
+export const ShareCard = forwardRef<HostInstance, Props>(function ShareCard(
   { appName, title, subtitle, question, entries, reversedLabel, footer, lang, width = SHARE_WIDTH },
   ref,
 ) {

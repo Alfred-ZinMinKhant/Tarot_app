@@ -11,8 +11,8 @@ describe('moving portraits', () => {
     expect(hasPortrait('major-00-fool')).toBe(false);
   });
 
-  it('renders a card inside the Living Card effect without an upsell when no clip exists', () => {
-    render(
+  it('renders a card inside the Living Card effect without an upsell when no clip exists', async () => {
+    await render(
       <CardHero cardId="major-00-fool" width={200}>
         <Text>face</Text>
       </CardHero>,
@@ -21,8 +21,8 @@ describe('moving portraits', () => {
     expect(screen.queryByTestId('portrait-upsell')).toBeNull();
   });
 
-  it('keeps children visible in the Living Card wrapper', () => {
-    render(
+  it('keeps children visible in the Living Card wrapper', async () => {
+    await render(
       <LivingCard width={120}>
         <Text>inside</Text>
       </LivingCard>,

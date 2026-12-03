@@ -34,12 +34,12 @@ beforeEach(() => {
 });
 
 async function finishOneCardReading(question = '') {
-  renderRouter('./app', { initialUrl: '/reading/one-card' });
-  if (question) fireEvent.changeText(await screen.findByTestId('reading-question-input'), question);
-  fireEvent.press(await screen.findByTestId('reading-start'));
-  fireEvent.press(await screen.findByTestId('reading-shuffle'));
-  fireEvent.press(await screen.findByTestId('fan-card-5'));
-  fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
+  await renderRouter('./app', { initialUrl: '/reading/one-card' });
+  if (question) await fireEvent.changeText(await screen.findByTestId('reading-question-input'), question);
+  await fireEvent.press(await screen.findByTestId('reading-start'));
+  await fireEvent.press(await screen.findByTestId('reading-shuffle'));
+  await fireEvent.press(await screen.findByTestId('fan-card-5'));
+  await fireEvent.press(await screen.findByTestId('reading-reveal-all', {}, { timeout: 2000 }));
   await screen.findByTestId('reading-summary');
   await waitFor(() => expect(useJournal.getState().readings).toHaveLength(1));
   return useJournal.getState().readings[0]!;
@@ -61,29 +61,31 @@ describe('journal', () => {
   it('lists readings, opens one, edits notes and deletes it', async () => {
     const saved = await finishOneCardReading();
     const card = getCard(saved.cards[0]!.cardId)!;
-    fireEvent.press(screen.getByTestId('reading-home'));
-    fireEvent.press(await screen.findByTestId('tab-journal'));
+    await fireEvent.press(screen.getByTestId('reading-home'));
+    await fireEvent.press(await screen.findByTestId('tab-journal'));
     const row = await screen.findByTestId(`journal-row-${saved.id}`);
     expect(within(row).getByText(card.en.name, { normalizer })).toBeTruthy();
 
-    fireEvent.press(row);
+    await fireEvent.press(row);
     expect(await screen.findByTestId('screen-journal-entry')).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId('journal-notes-input'), 'ဒီနေ့ စိတ်အေးချမ်းပါတယ်။');
-    fireEvent.press(screen.getByTestId('journal-save-notes'));
-    await waitFor(async () => {
-      const repo = await getJournalRepo();
-      expect((await repo.getReading(saved.id))!.notes).toBe('ဒီနေ့ စိတ်အေးချမ်းပါတယ်။');
-    });
+    await fireEvent.changeText(screen.getByTestId('journal-notes-input'), 'ဒီနေ့ စိတ်အေးချမ်းပါတယ်။');
+    await fireEvent.press(screen.getByTestId('journal-save-notes'));
+    // The store updates only after SQLite has the notes. Keep waitFor's callback synchronous: an async
+    // one under expo-router's fake timers leaves the tree mounted after the test (RNTL 14).
+    await waitFor(() =>
+      expect(useJournal.getState().readings.find((r) => r.id === saved.id)?.notes).toBe('ဒီနေ့ စိတ်အေးချမ်းပါတယ်။'),
+    );
+    expect((await (await getJournalRepo()).getReading(saved.id))!.notes).toBe('ဒီနေ့ စိတ်အေးချမ်းပါတယ်။');
 
-    fireEvent.press(screen.getByTestId('journal-delete'));
-    fireEvent.press(await screen.findByTestId('journal-delete-confirm'));
+    await fireEvent.press(screen.getByTestId('journal-delete'));
+    await fireEvent.press(await screen.findByTestId('journal-delete-confirm'));
     await waitFor(() => expect(useJournal.getState().readings).toHaveLength(0));
     const repo = await getJournalRepo();
     expect(await repo.getReading(saved.id)).toBeNull();
   });
 
   it('shows an empty state with no readings', async () => {
-    renderRouter('./app', { initialUrl: '/journal' });
+    await renderRouter('./app', { initialUrl: '/journal' });
     expect(await screen.findByTestId('journal-empty')).toBeTruthy();
   });
 
@@ -134,14 +136,14 @@ describe('journal', () => {
       // The app shell reloads the (empty) database on start, so keep the seeded rows in place.
       const realRefresh = useJournal.getState().refresh;
       useJournal.setState({ readings: rows, loaded: true, refresh: async () => undefined });
-      renderRouter('./app', { initialUrl: '/journal' });
+      await renderRouter('./app', { initialUrl: '/journal' });
       expect(await screen.findByTestId('journal-row-a')).toBeTruthy();
-      fireEvent.changeText(screen.getByTestId('journal-search'), 'hope');
+      await fireEvent.changeText(screen.getByTestId('journal-search'), 'hope');
       await waitFor(() => expect(screen.queryByTestId('journal-row-a')).toBeNull());
       expect(screen.getByTestId('journal-row-b')).toBeTruthy();
-      fireEvent.changeText(screen.getByTestId('journal-search'), 'zzz');
+      await fireEvent.changeText(screen.getByTestId('journal-search'), 'zzz');
       expect(await screen.findByText(en.journal.noMatchTitle)).toBeTruthy();
-      fireEvent.press(screen.getByTestId('journal-search-clear'));
+      await fireEvent.press(screen.getByTestId('journal-search-clear'));
       expect(await screen.findByTestId('journal-row-a')).toBeTruthy();
       useJournal.setState({ refresh: realRefresh });
     });
@@ -149,9 +151,9 @@ describe('journal', () => {
 
   it('shares a reading as an image', async () => {
     await finishOneCardReading();
-    fireEvent.press(screen.getByTestId('reading-share'));
+    await fireEvent.press(screen.getByTestId('reading-share'));
     expect(await screen.findByTestId('share-card')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('share-confirm'));
+    await fireEvent.press(screen.getByTestId('share-confirm'));
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///tmp/reading.png', expect.objectContaining({ mimeType: 'image/png' })));
     expect(captureRef).toHaveBeenCalled();
   });
@@ -162,12 +164,12 @@ describe('card of the day', () => {
     const expected = dailyCard('seed-x', localDateKey(new Date()));
     const card = CARDS.find((c) => c.id === expected.cardId)!;
 
-    renderRouter('./app', { initialUrl: '/home' });
-    fireEvent.press(await screen.findByTestId('daily-reveal'));
+    await renderRouter('./app', { initialUrl: '/home' });
+    await fireEvent.press(await screen.findByTestId('daily-reveal'));
     expect(await screen.findByTestId('daily-name')).toHaveTextContent(card.en.name);
 
     // Restart: the stored draw is loaded again.
-    act(() => useDaily.setState({ dateKey: null, draw: null }));
+    await act(() => useDaily.setState({ dateKey: null, draw: null }));
     await act(() => useDaily.getState().load());
     expect(useDaily.getState().draw).toMatchObject({ cardId: expected.cardId, reversed: expected.reversed });
 
@@ -179,11 +181,11 @@ describe('card of the day', () => {
     await act(() => useDaily.getState().refreshIfNewDay(new Date()));
     expect(useDaily.getState().draw).toMatchObject({ cardId: expected.cardId });
 
-    renderRouter('./app', { initialUrl: '/daily' });
+    await renderRouter('./app', { initialUrl: '/daily' });
     const meaning = await screen.findByTestId('daily-meaning');
     expect(normalizer(String(meaning.props.children))).toBe(expected.reversed ? card.en.reversed : card.en.upright);
 
-    fireEvent.press(screen.getByTestId('daily-save'));
+    await fireEvent.press(screen.getByTestId('daily-save'));
     expect(await screen.findByTestId('daily-open-journal')).toBeTruthy();
     expect(useJournal.getState().readings[0]).toMatchObject({ kind: 'daily', cards: [{ cardId: card.id }] });
   });
